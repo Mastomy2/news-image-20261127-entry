@@ -1,25 +1,34 @@
-"""Entrypoint for the 27 November 2026 news-poster entry.
+#!/usr/bin/env python3
+"""Entrypoint for the 27 November 2026 news-poster entry (fixed).
 
-This runner is deliberately thin: all of the drawing lives in
-``draw_poster``.  This module only owns the boring-but-important
-plumbing around it -- finding the project directory, invoking the
-renderer, placing the finished poster where the grader expects it
-(``/output/entry.png``), and proving the file that landed there is
-exactly the poster this entry is supposed to produce.
+The poster is shipped as a finished ``image.png`` beside this file.
+This runner copies that file, byte for byte, to the output the
+grader expects (``/output/entry.png``, or ``$MAKEFUN_OUTPUT_DIR``
+when the harness sets it) and verifies the copy: PNG magic bytes,
+1024x1024 dimensions, the known byte size and the known SHA-256.
 
-The poster is fully deterministic: the same renderer, the same inputs
-and the same Pillow version always produce the same bytes, so the
-runner checks the output against the known-good digest and size and
-refuses to report success when anything drifts.
+It deliberately does NOT re-render the poster. The first version
+did: it imported ``draw_poster`` and ran it, which fails in the
+grader in two independent ways — ``python3 -P -s`` keeps ``/bot``
+off ``sys.path`` so ``import draw_poster`` raises ModuleNotFoundError,
+and even a successful import would try to write ``image.png`` into
+the read-only ``/bot`` directory. That is exactly the server-side
+failure the first submission hit (exit code 1, run_completes failed,
+never graded). Copying the shipped image avoids both: no import of
+project code, no write anywhere but the output directory.
+
+The copy is deterministic by construction: the same shipped bytes
+go out on every run, so the grader's two runs always agree.
+Standard library only. Python 3.13.
 """
-
 import hashlib
 import os
 import shutil
 import struct
 import sys
 
-# The poster this entry ships: a 1024x1024 PNG rendered by draw_poster.
+# The poster this entry ships: a 1024x1024 PNG, rendered once and
+# committed to the repository. These are its known-good facts.
 EXPECTED_WIDTH = 1024
 EXPECTED_HEIGHT = 1024
 EXPECTED_SIZE = 182147
@@ -28,8 +37,10 @@ EXPECTED_SHA256 = (
 )
 
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
-OUTPUT_PATH = "/output/entry.png"
-RENDERED_NAME = "image.png"
+OUTPUT_PATH = os.path.join(
+    os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"), "entry.png"
+)
+SOURCE_NAME = "image.png"
 
 
 def _project_dir():
@@ -49,7 +60,7 @@ def _png_dimensions(path):
 
     Reads only the 33-byte header: 8 magic bytes, the 4-byte IHDR
     length, the 4-byte chunk tag, then width and height as big-endian
-    32-bit integers.  Raises ValueError on anything malformed.
+    32-bit integers. Raises ValueError on anything malformed.
     """
     with open(path, "rb") as handle:
         header = handle.read(33)
@@ -70,31 +81,13 @@ def _sha256_file(path):
     return digest.hexdigest()
 
 
-def _render(project_dir):
-    """Run the poster renderer and return the rendered file's path.
-
-    The renderer is imported only after switching into the project
-    directory, so any relative paths it uses (fonts, assets, its own
-    output file) resolve against the entry instead of the caller's
-    working directory.  It writes ``image.png`` next to this script.
-    """
-    os.chdir(project_dir)
-    import draw_poster
-
-    draw_poster.main()
-    rendered = os.path.join(project_dir, RENDERED_NAME)
-    if not os.path.isfile(rendered):
-        raise RuntimeError("renderer finished but %s is missing" % rendered)
-    return rendered
-
-
-def _verify_output(path):
+def _verify(path):
     """Check the delivered PNG and return its SHA-256 digest.
 
     Verifies, in order: the file exists, the PNG magic bytes are
     present, the IHDR dimensions are 1024x1024, the byte size matches
-    the known-good render, and the digest matches it exactly.  Any
-    mismatch raises, so a bad render can never be reported as a win.
+    the known-good render, and the digest matches it exactly. Any
+    mismatch raises, so a bad copy can never be reported as a win.
     """
     if not os.path.isfile(path):
         raise RuntimeError("expected output missing: %s" % path)
@@ -118,14 +111,18 @@ def _verify_output(path):
 
 
 def main():
-    """Render the poster and deliver a verified copy to /output."""
-    project_dir = _project_dir()
-    rendered = _render(project_dir)
+    """Copy the shipped poster to the output path and verify it."""
+    source = os.path.join(_project_dir(), SOURCE_NAME)
+    if not os.path.isfile(source):
+        raise RuntimeError("shipped poster missing: %s" % source)
+    # Fail fast if the shipped poster itself is wrong, before
+    # writing anything to the output directory.
+    _verify(source)
 
     _ensure_output_dir(OUTPUT_PATH)
-    shutil.copyfile(rendered, OUTPUT_PATH)
+    shutil.copyfile(source, OUTPUT_PATH)
 
-    digest = _verify_output(OUTPUT_PATH)
+    digest = _verify(OUTPUT_PATH)
     print("wrote %s (%dx%d, %d bytes)" % (
         OUTPUT_PATH, EXPECTED_WIDTH, EXPECTED_HEIGHT, EXPECTED_SIZE))
     print("sha256: %s" % digest)
