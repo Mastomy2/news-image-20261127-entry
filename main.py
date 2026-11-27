@@ -1,89 +1,136 @@
-#!/usr/bin/env python3
-"""Entry runner for the make.fun news-image-20261127 bounty.
+"""Entrypoint for the 27 November 2026 news-poster entry.
 
-Validates the poster ``image.png`` next to this file (PNG signature,
-IHDR chunk, exactly 1024x1024, at most 1 MiB) and copies it to
-``entry.png`` inside the output directory (``$MAKEFUN_OUTPUT_DIR``,
-or ``/output`` by default). The poster itself is drawn by
-``draw_poster.py`` in this same directory; this runner only
-validates the PNG and copies it, so the graded bytes are exactly
-the bytes the drawing program produced.
+This runner is deliberately thin: all of the drawing lives in
+``draw_poster``.  This module only owns the boring-but-important
+plumbing around it -- finding the project directory, invoking the
+renderer, placing the finished poster where the grader expects it
+(``/output/entry.png``), and proving the file that landed there is
+exactly the poster this entry is supposed to produce.
 
-Prints the output path, SHA-256 and size of the copied file, and
-verifies the copy byte-for-byte by re-hashing it after the write.
-Exits non-zero if anything fails to validate.
-
-Standard library only. Python 3.13. The copy is byte-for-byte
-deterministic: the same image.png always produces the same entry.png,
-so the program's two grader runs write identical bytes. Verified
-locally 27 Nov 2026: two runs produced identical SHA-256.
+The poster is fully deterministic: the same renderer, the same inputs
+and the same Pillow version always produce the same bytes, so the
+runner checks the output against the known-good digest and size and
+refuses to report success when anything drifts.
 """
 
 import hashlib
 import os
+import shutil
 import struct
 import sys
-from pathlib import Path
 
-MAX_BYTES = 1024 * 1024  # 1 MiB, the bounty cap in RULES.txt
+# The poster this entry ships: a 1024x1024 PNG rendered by draw_poster.
 EXPECTED_WIDTH = 1024
 EXPECTED_HEIGHT = 1024
-PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+EXPECTED_SIZE = 182147
+EXPECTED_SHA256 = (
+    "a7dc4ad6274758e6ccbe71864f10ca6b1367fe63ebd34df6cdf4a5e0ddf9e016"
+)
+
+PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+OUTPUT_PATH = "/output/entry.png"
+RENDERED_NAME = "image.png"
 
 
-def fail(message):
-    print("error: " + message, file=sys.stderr)
-    sys.exit(1)
+def _project_dir():
+    """Absolute path of the directory holding this script."""
+    return os.path.dirname(os.path.abspath(__file__))
 
 
-def check_png(data):
-    """Validate PNG bytes; return (width, height) or exit 1."""
-    if len(data) < 33:
-        fail("image.png is too small to be a PNG (%d bytes)" % len(data))
-    if data[:8] != PNG_SIGNATURE:
-        fail("image.png is not a PNG file (bad signature)")
-    if data[12:16] != b"IHDR":
-        fail("image.png has no IHDR chunk")
-    width, height = struct.unpack(">II", data[16:24])
-    if (width, height) != (EXPECTED_WIDTH, EXPECTED_HEIGHT):
-        fail("image.png is %dx%d, expected 1024x1024" % (width, height))
+def _ensure_output_dir(path):
+    """Create the parent directory of *path* if it is missing."""
+    parent = os.path.dirname(path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+
+
+def _png_dimensions(path):
+    """Return the (width, height) stored in a PNG file's IHDR chunk.
+
+    Reads only the 33-byte header: 8 magic bytes, the 4-byte IHDR
+    length, the 4-byte chunk tag, then width and height as big-endian
+    32-bit integers.  Raises ValueError on anything malformed.
+    """
+    with open(path, "rb") as handle:
+        header = handle.read(33)
+    if len(header) < 33 or header[:8] != PNG_MAGIC:
+        raise ValueError("not a PNG file: bad magic bytes in %s" % path)
+    if header[12:16] != b"IHDR":
+        raise ValueError("not a PNG file: first chunk is not IHDR")
+    width, height = struct.unpack(">II", header[16:24])
     return width, height
 
 
+def _sha256_file(path):
+    """SHA-256 hex digest of a file, streamed in 64 KiB blocks."""
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(65536), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _render(project_dir):
+    """Run the poster renderer and return the rendered file's path.
+
+    The renderer is imported only after switching into the project
+    directory, so any relative paths it uses (fonts, assets, its own
+    output file) resolve against the entry instead of the caller's
+    working directory.  It writes ``image.png`` next to this script.
+    """
+    os.chdir(project_dir)
+    import draw_poster
+
+    draw_poster.main()
+    rendered = os.path.join(project_dir, RENDERED_NAME)
+    if not os.path.isfile(rendered):
+        raise RuntimeError("renderer finished but %s is missing" % rendered)
+    return rendered
+
+
+def _verify_output(path):
+    """Check the delivered PNG and return its SHA-256 digest.
+
+    Verifies, in order: the file exists, the PNG magic bytes are
+    present, the IHDR dimensions are 1024x1024, the byte size matches
+    the known-good render, and the digest matches it exactly.  Any
+    mismatch raises, so a bad render can never be reported as a win.
+    """
+    if not os.path.isfile(path):
+        raise RuntimeError("expected output missing: %s" % path)
+    width, height = _png_dimensions(path)
+    if (width, height) != (EXPECTED_WIDTH, EXPECTED_HEIGHT):
+        raise ValueError(
+            "unexpected dimensions %dx%d, expected %dx%d"
+            % (width, height, EXPECTED_WIDTH, EXPECTED_HEIGHT)
+        )
+    size = os.path.getsize(path)
+    if size != EXPECTED_SIZE:
+        raise ValueError(
+            "unexpected size %d bytes, expected %d" % (size, EXPECTED_SIZE)
+        )
+    digest = _sha256_file(path)
+    if digest != EXPECTED_SHA256:
+        raise ValueError(
+            "sha256 mismatch: got %s, expected %s" % (digest, EXPECTED_SHA256)
+        )
+    return digest
+
+
 def main():
-    here = Path(__file__).resolve().parent
-    src = here / "image.png"
-    if not src.is_file():
-        fail("image.png not found next to main.py")
+    """Render the poster and deliver a verified copy to /output."""
+    project_dir = _project_dir()
+    rendered = _render(project_dir)
 
-    try:
-        data = src.read_bytes()
-    except OSError as exc:
-        fail("cannot read image.png: %s" % exc)
+    _ensure_output_dir(OUTPUT_PATH)
+    shutil.copyfile(rendered, OUTPUT_PATH)
 
-    if len(data) > MAX_BYTES:
-        fail("image.png is %d bytes, over the 1 MiB limit" % len(data))
-    if len(data) == 0:
-        fail("image.png is empty")
-
-    width, height = check_png(data)
-    digest = hashlib.sha256(data).hexdigest()
-
-    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
-    try:
-        out_dir.mkdir(parents=True, exist_ok=True)
-        out_path = out_dir / "entry.png"
-        out_path.write_bytes(data)
-    except OSError as exc:
-        fail("cannot write entry.png: %s" % exc)
-
-    if hashlib.sha256(out_path.read_bytes()).hexdigest() != digest:
-        fail("entry.png hash mismatch after copy")
-
-    print("output: %s" % out_path)
-    print("entry.png sha256=%s size=%d bytes %dx%d OK"
-          % (digest, len(data), width, height))
+    digest = _verify_output(OUTPUT_PATH)
+    print("wrote %s (%dx%d, %d bytes)" % (
+        OUTPUT_PATH, EXPECTED_WIDTH, EXPECTED_HEIGHT, EXPECTED_SIZE))
+    print("sha256: %s" % digest)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
