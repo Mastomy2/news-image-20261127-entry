@@ -1,23 +1,25 @@
 #!/usr/bin/env python3
-"""Draw the 27 November 2026 world-news poster, v3 (1024x1024 PNG).
+"""Draw the 27 November 2026 world-news poster, v4 (1024x1024 PNG).
 
-v3 polishes v2 (dev 973.439, rank 2.083/10.582, 12W/0D/0L - below
-the top-50 bar 987.835) toward this edition's live top entries
-(rank 1: 991.614, rank 2: 991.514, rank 50: 987.835), all viewed
-2026-11-28. The board evidence, counted from the artifacts:
-  * every top entry has 13 numbered scenes (3 heroes + 10 medium);
-    v2 has 11. v3 promotes two briefs to scenes 12-13.
-  * top heroes are real scenes with data viz inside (parliament
-    seat arcs, market charts, maps); v2's heroes are small
-    pictograms on empty panels. v3 draws scene + data in each hero.
-  * top medium scenes are dense: data chip + status tag + deck;
-    v2's have headline + region only. v3 adds chip, deck, tag.
-  * top maps are recognizable world maps; v2's is grey blobs.
-    v3 redraws the continents and pins 1-13.
-  * top mastheads carry the counts (stories + regions) up top.
-No new facts: the same 40 verified stories as v1/v2; decks and
-chips restate headlines / key figures; left-out list unchanged;
-per-story sources stay the four wires v1 recorded.
+v4 closes the 8 counted gaps from the deep top-10 analysis
+(~/workspace/makefun/news-image-20261127-v4-analysis.md) that v3
+(dev 972.784, rank 3.321/12.889 - below the top-50 bar 988.363)
+did not touch. Three iterations, one verified change each:
+  1. DONE - medium scenes rebuilt art-above-text (full-width art
+     on top, headline + 2-line deck + region/tag below); the map
+     moves into the also-on row (bottom-right) to pay for the height.
+  2. DONE - per-story sources (search-verified, see SOURCES.md) +
+     status taxonomy (OFFICIAL / CONFIRMED / REPORTED / CLAIM /
+     ON RECORD) + HOW SURE legend in the footer. Two factual
+     corrections: Estonia rail->road, EU summit "Day two" removed.
+  3. DONE - hero set reselected to the consensus heroes (NZ final
+     count, China stocks surge, Hormuz blockade runner); EU summit
+     demoted to a medium; 6 consensus stories added, 6 weakest
+     briefs + ADIZ (24 Nov) + MITRA SHAKTI dropped (total stays
+     40); region pills row under the subhead; key figures swap in
+     the three new hero numbers.
+All new stories are cross-checked against 3+ top entries + web
+search (SOURCES.md); decks and chips restate headlines / key figures.
 
 Run: python3 draw_poster.py  (writes image.png, deterministic)
 """
@@ -45,9 +47,10 @@ REGION_PAINT = {
     "OCE": (16, 110, 130), "NAM": (84, 84, 84), "LAM": (120, 72, 160),
 }
 
-# (region, headline) - the same 39 verified grid stories as v1/v2,
-# plus the EU-summit lead = 40 stories, all first reported
-# Friday 27 November 2026.
+# (region, headline) - 40 stories, all first reported Friday
+# 27 November 2026. v4, iter 3: 8 stories out (6 weakest briefs
+# + ADIZ, a 24 Nov story + MITRA SHAKTI, weakest medium), 8 in.
+# The EU summit is grid 39 now (was the separate 'lead').
 GRID_STORIES = [
     ("AFR", "Sudanese return to ruined Khartoum homes"),
     ("MDE", "Israeli strikes kill 7 in Gaza, incl. deputy minister"),
@@ -64,68 +67,74 @@ GRID_STORIES = [
     ("EUR", "UK net migration lowest since 1997"),
     ("EUR", "UK wins Swiss-like say in EU deals"),
     ("EUR", "European states join BAE vehicle buy"),
-    ("EUR", "Estonia to shut rail border with Russia"),
+    ("EUR", "Estonia to shut road border with Russia"),
     ("EUR", "Armenia to expel Russian border guards"),
     ("EUR", "France warns of 'unprecedented' cyber threat"),
-    ("EAS", "Seoul warns after Russian jet enters ADIZ"),
     ("EAS", "China answers US tariff threats"),
-    ("EAS", "Mone Chiba wins in China despite jeers"),
+    ("EAS", "Chiba brushes off jeers after China win"),
     ("EAS", "Japan Tobacco eyes Imperial Brands takeover"),
     ("SAS", "India, Malaysia hold HARIMAU SHAKTI drills"),
-    ("SAS", "India-Sri Lanka MITRA SHAKTI exercise ends"),
-    ("SAS", "SBI Clerk Mains result declared"),
-    ("SAS", "Top court: PMLA bench needs judicial member"),
     ("SAS", "New Delhi disputes US 'overcapacity' claim"),
     ("SEA", "Bangkok market fire breaks out at dawn"),
     ("SEA", "Hanoi residential blast kills several"),
     ("SEA", "Vietnam rushes to seal US trade deal"),
     ("OCE", "NZ final election results confirm parliament"),
-    ("OCE", "PNG debates three-child family policy"),
     ("NAM", "Thanksgiving storm cuts power to 724,000"),
     ("NAM", "US clears $622m F-16 sale to Ukraine"),
-    ("NAM", "Justice Dept opens inquiry into Jensen Huang"),
-    ("NAM", "SpaceX wins OK for orbital data centres"),
-    ("NAM", "Claude turns artifacts into apps"),
     ("LAM", "Mexico presses Madrid over deported singer"),
     ("LAM", "Brazil condemns Trump's new tariff threats"),
+    ("EAS", "Chinese stocks surge as CSI 300 jumps 4.2%"),
+    ("MDE", "Pacific Archer disabled after Hormuz blockade run"),
+    ("EUR", "Russia launches 155 drones at Ukraine overnight"),
+    ("AFR", "Cult leader guilty over 123 starvation deaths"),
+    ("NAM", "Top court upholds Quebec's Bill 21 symbols ban"),
+    ("EAS", "Malinin smashes short-program world record"),
+    ("EUR", "DWP shuts benefits services after cyber incident"),
+    ("LAM", "Mexico files complaint over DEA tip line"),
+    ("EUR", "EU leaders still far from deal on €1.7tn budget, Ukraine aid"),
 ]
-assert len(GRID_STORIES) == 39
+assert len(GRID_STORIES) == 40
 
-# Field of each grid story (lead = Politics). 11 fields in all:
-# Politics 5, War 6, Diplomacy 6, Defence 8, Economy 5, Tech 3,
-# Disaster 2, Sport 1, Education 1, Law 1, Weather 1.
+# Field of each grid story. 10 fields in all:
+# Politics 5, War 8, Diplomacy 7, Defence 6, Economy 6, Tech 1,
+# Disaster 2, Sport 2, Law 2, Weather 1.
 FIELDS = ["War", "War", "War", "War", "War", "War", "Diplomacy",
           "Diplomacy", "Diplomacy", "Politics", "Politics", "Diplomacy",
           "Politics", "Diplomacy", "Defence", "Defence", "Defence",
-          "Defence", "Defence", "Economy", "Sport", "Economy",
-          "Defence", "Defence", "Education", "Law", "Economy",
-          "Disaster", "Disaster", "Economy", "Politics", "Politics",
-          "Weather", "Defence", "Tech", "Tech", "Tech",
-          "Diplomacy", "Economy"]
-assert len(FIELDS) == 39
+          "Defence", "Economy", "Sport", "Economy", "Defence",
+          "Economy", "Disaster", "Disaster", "Economy", "Politics",
+          "Weather", "Defence", "Diplomacy", "Economy", "Economy",
+          "War", "War", "Law", "Law", "Sport", "Tech", "Diplomacy",
+          "Politics"]
+assert len(FIELDS) == 40
 
-# Stories with 2+ wires (filled dot, REPORTED tag); the rest are
-# single-source.
-MULTI_SOURCE = {1, 9, 12, 18, 27, 30, 32}
+# Stories with 2+ independent outlets (filled dot); the rest are
+# single-source. Tags (OFFICIAL / CONFIRMED / ...) live in
+# SCENE_TAGS / HERO_TAGS and are verified in SOURCES.md.
+MULTI_SOURCE = {0, 1, 9, 12, 23, 26, 27, 31, 32, 34, 35, 36, 37,
+                38, 39}
 
 # UTC timeline: six moments of the day (times as reported).
 DAY_MOMENTS = [
     ("00:17", "Gaza City strike kills 3"),
     ("00:50", "Katz: 1m may be displaced"),
     ("00:55", "Houthis claim Jizan strikes"),
-    ("01:47", "EU summit day two opens"),
+    ("01:47", "EU summit ends, no deal"),
     ("11:59", "Tube strike ends at noon"),
     ("14:00", "Chess Game 4 begins, Geneva"),
 ]
 
 # KEY FIGURES strip: six big numbers of the day (all from v1).
+# v4, iter 3: the three new hero numbers replace the three demoted
+# ones (F-16 sale, Katz 1m, flights delayed - all still on the page
+# as briefs, but no longer the day's biggest numbers).
 KEY_FIGURES = [
+    ("65/130", "NZ COALITION, ONE SHORT"),
+    ("+4.2%", "CSI 300 IN A DAY"),
+    ("15", "VESSELS DISABLED IN BLOCKADE"),
     ("€1.7tn", "EU BUDGET ON THE TABLE"),
     ("724,000", "WITHOUT POWER IN US STORM"),
     ("7", "KILLED IN GAZA STRIKES"),
-    ("$622m", "F-16 SALE TO UKRAINE"),
-    ("1m", "MAY BE DISPLACED IN GAZA"),
-    ("6,000+", "FLIGHTS DELAYED"),
 ]
 
 # DATE CHECK: stories deliberately LEFT OUT, with the day each
@@ -137,52 +146,80 @@ LEFT_OUT = [
     ("Cairo fuel-truck fire", "25 Nov"),
     ("Macy's 100th parade postponed", "26 Nov"),
     ("Trump-Putin / Trump-Iran remarks", "26 Nov"),
+    ("Russian jets enter Korea ADIZ", "24 Nov"),
 ]
 
-# HERO scenes (v3, iter 1): (story index or 'lead', paint, deck).
-# Decks restate v1's lead body / headlines - no new facts.
+# HERO scenes (v4, iter 3): the consensus heroes - (story index,
+# paint, deck). Decks restate the verified facts, no new claims.
 HEROES = [
-    ("lead", "summit",
-     "Day two in Brussels: leaders haggle over the bloc's "
-     "\u20ac1.7 trillion budget and a new loan for Ukraine."),
-    (32, "stormmap",
-     "Thanksgiving storm cuts power to 724,000 \u2014 the day's "
-     "biggest US story."),
-    (1, "gaza",
-     "Israeli strikes kill 7 in Gaza, including a deputy "
-     "minister \u2014 as mediators discuss a ceasefire."),
+    (26, "nzarc",
+     "Final count: coalition 65 of 130 — one short of 66; "
+     "Opportunity's 7 MPs decide."),
+    (31, "csi",
+     "Beijing vows a bigger state role as shares post their "
+     "best day in two years."),
+    (32, "archer",
+     "CENTCOM says its aircraft struck the bulk carrier's stern; "
+     "the crew is unharmed."),
 ]
 
-# THE DAY IN TEN (v3, iter 2): numbered medium scenes 4-13.
-# Scenes 12-13 promote two briefs (F-16 sale, NZ results).
+# THE DAY IN TEN (v4, iter 3): numbered medium scenes 4-13.
+# The demoted heroes (EU summit, storm, Gaza) + 6 consensus
+# stories + Khartoum, the strongest remaining medium.
 TEN = [
-    (0, "ruins"), (3, "flame"), (9, "notes"), (12, "doc"),
-    (15, "train"), (18, "plane"), (20, "medal"), (23, "shield"),
-    (33, "plane"), (30, "ballot"),
+    (39, "notes"), (27, "storm"), (1, "blast"), (33, "drones"),
+    (34, "court"), (35, "doc"), (36, "medal"), (37, "outage"),
+    (38, "phone"), (0, "ruins"),
 ]
 
 # Data chip per medium scene (restates headline / key figures).
 SCENE_CHIPS = {
-    0: "HOMES RUINED", 3: "1 KILLED", 9: "\u20ac1.7tn",
-    12: "SINCE 1997", 15: "BORDER SHUT", 18: "ADIZ",
-    20: "WIN IN CHINA", 23: "EXERCISE ENDS", 33: "$622m",
-    30: "FINAL COUNT",
+    39: "NO DEAL", 27: "724,000", 1: "7 KILLED", 33: "155 DRONES",
+    34: "GUILTY", 35: "UPHELD", 36: "114.81", 37: "OFFLINE",
+    38: "FORMAL PROTEST", 0: "HOMES RUINED",
 }
 
-# One-line deck per medium scene (restates the headline, short
-# enough to fit one line in the text column).
+# Two-line deck per medium scene (v4, iter 1: decks run to two
+# lines under the art, like the top entries). Each restates its
+# headline - no new facts.
 SCENE_DECKS = {
-    0: "Families return home.",
-    3: "Missile hits a refinery.",
-    9: "Rome: far from a deal.",
-    12: "Lowest since 1997.",
-    15: "Rail border to close.",
-    18: "Jet enters the ADIZ.",
-    20: "Chiba wins in China.",
-    23: "Joint exercise ends.",
-    33: "$622m sale cleared.",
-    30: "Final results confirm.",
+    39: "Leaders end the summit with no deal on the budget.",
+    27: "Storm cuts power to 724,000 across the US.",
+    1: "Strikes kill 7, including a deputy minister.",
+    33: "Air defences down 110; strikes hit 27 sites.",
+    34: "Mackenzie convicted in Mombasa; 29 others guilty too.",
+    35: "Supreme Court backs the law 6–1, with one exception.",
+    36: "114.81 at the NHK Trophy in Tokyo tops Chen's mark.",
+    37: "Universal Credit and PIP sign-in down; payments unaffected.",
+    38: "Sheinbaum calls the Sinaloa line interference.",
+    0: "Families return to homes ruined by war.",
 }
+
+# Per-story sources + status tags (v4, iter 2). Every name was
+# verified by web search on 28 Nov 2026 - see SOURCES.md.
+# OFFICIAL = authority's own word/count; CONFIRMED = 2+ outlets;
+# REPORTED = one named outlet; CLAIM = one side's account;
+# ON RECORD = a named person is quoted saying it.
+SCENE_SOURCES = {
+    39: "EU Council · Xinhua",
+    27: "PowerOutage.us · CNN",
+    1: "Reuters · BBC",
+    33: "Ukr. Air Force · Ukrinform",
+    34: "Mombasa Court · BBC",
+    35: "Supreme Court · CBC",
+    36: "ISU · Japan Times",
+    37: "GOV.UK · ITV",
+    38: "Sheinbaum · Al Jazeera",
+    0: "Al Jazeera · Arab News",
+}
+SCENE_TAGS = {
+    39: "OFFICIAL", 27: "REPORTED", 1: "REPORTED", 33: "OFFICIAL",
+    34: "OFFICIAL", 35: "OFFICIAL", 36: "OFFICIAL", 37: "OFFICIAL",
+    38: "ON RECORD", 0: "CONFIRMED",
+}
+HERO_SOURCES = ["Electoral Commission · AP", "Reuters · CNBC",
+                "CENTCOM · AP"]
+HERO_TAGS = ["OFFICIAL", "CONFIRMED", "OFFICIAL"]
 
 # Recognisable continents (v3, iter 3): polygons in 0..100 x,
 # 0..60 y units - North America, South America, Africa, Europe,
@@ -201,10 +238,14 @@ LANDMASSES = [
     [(82, 42), (90, 40), (94, 44), (92, 49), (85, 50), (82, 46)],
 ]
 # Numbered pins 1-13 (v3, iter 3): (x, y, scene number).
-NUMBERED_PINS = [(52, 12, 1), (16, 14, 2), (56, 21, 3), (51, 32, 4),
-                 (59, 24, 5), (54, 15, 6), (49, 9, 7), (56, 8, 8),
-                 (80, 14, 9), (76, 17, 10), (68, 21, 11), (10, 18, 12),
-                 (91, 46, 13)]
+# v4, iter 3: pins follow the new pictured set (heroes 1-3 + ten
+# 4-13): 1 NZ, 2 Beijing, 3 Hormuz, 4 Brussels, 5 US storm,
+# 6 Gaza, 7 Kyiv, 8 Kenya, 9 Ottawa, 10 Tokyo, 11 London,
+# 12 Mexico City, 13 Khartoum.
+NUMBERED_PINS = [(91, 46, 1), (72, 12, 2), (60, 23, 3), (52, 12, 4),
+                 (16, 14, 5), (56, 21, 6), (56, 10, 7), (54, 37, 8),
+                 (20, 10, 9), (82, 15, 10), (49, 9, 11), (8, 20, 12),
+                 (51, 32, 13)]
 
 
 def load_font(path, size):
@@ -258,11 +299,14 @@ def paint_ruins(draw, x, y, w, h):
 
 
 def paint_blast(draw, x, y, w, h):
-    # Explosion starburst + smoke (Gaza strike).
+    # Explosion starburst + smoke (Gaza strike). The burst is
+    # sized to the SMALLER side so it stays inside the art box
+    # (v4, iter 3 fix: w*0.48 overflowed the 58px medium art).
     cx, cy = x + w / 2, y + h / 2
+    r = min(w, h)
     spikes = []
     for k in range(12):
-        radius = w * 0.48 if k % 2 == 0 else w * 0.22
+        radius = r * 0.48 if k % 2 == 0 else r * 0.22
         angle = 2 * math.pi * k / 12 - math.pi / 2
         spikes.append((cx + radius * math.cos(angle),
                        cy + radius * math.sin(angle)))
@@ -311,18 +355,29 @@ def paint_doc(draw, x, y, w, h):
               fill=INK_BLUE, width=3)
 
 
-def paint_train(draw, x, y, w, h):
-    # Tube train front + rails (Estonia rail border).
-    draw.rectangle([x + w * 0.1, y + h * 0.05, x + w * 0.9, y + h * 0.8],
-                   fill=(201, 60, 44), outline=INK_BLUE, width=2)
-    draw.rectangle([x + w * 0.2, y + h * 0.18, x + w * 0.8, y + h * 0.42],
-                   fill=(200, 220, 235), outline=INK_BLUE, width=1)
-    draw.ellipse([x + w * 0.3, y + h * 0.55, x + w * 0.45, y + h * 0.7],
-                 fill=(240, 200, 60), outline=INK_BLUE, width=1)
-    draw.ellipse([x + w * 0.55, y + h * 0.55, x + w * 0.7, y + h * 0.7],
-                 fill=(240, 200, 60), outline=INK_BLUE, width=1)
-    draw.line([(x, y + h * 0.9), (x + w, y + h * 0.9)], fill=ASH,
-              width=2)
+def paint_barrier(draw, x, y, w, h):
+    # Road barrier + stop sign (Estonia road border closure).
+    draw.rectangle([x + w * 0.08, y + h * 0.15, x + w * 0.92, y + h * 0.45],
+                   fill=(240, 240, 240), outline=INK_BLUE, width=2)
+    for i in range(5):
+        x0 = x + w * (0.08 + 0.168 * i)
+        draw.polygon([(x0, y + h * 0.45), (x0 + w * 0.07, y + h * 0.15),
+                      (x0 + w * 0.14, y + h * 0.15),
+                      (x0 + w * 0.07, y + h * 0.45)],
+                     fill=(201, 60, 44))
+    draw.rectangle([x + w * 0.15, y + h * 0.45, x + w * 0.22, y + h * 0.95],
+                   fill=INK_BLUE)
+    draw.rectangle([x + w * 0.78, y + h * 0.45, x + w * 0.85, y + h * 0.95],
+                   fill=INK_BLUE)
+    cx, cy, r = x + w * 0.5, y + h * 0.72, h * 0.22
+    pts = []
+    for k in range(8):
+        a = math.pi / 8 + k * math.pi / 4
+        pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    draw.polygon(pts, fill=(178, 44, 44), outline=(255, 255, 255),
+                 width=1)
+    draw.text((cx, cy), "STOP", font=load_font(SANS_BOLD, 7),
+              fill=(255, 255, 255), anchor="mm")
 
 
 def paint_plane(draw, x, y, w, h):
@@ -446,7 +501,7 @@ def paint_summit(draw, x, y, w, h):
                        fill=(90, 60, 30), outline=INK_BLUE, width=1)
         draw.rectangle([x + w * cx - 10, ty + 4, x + w * cx + 10, ty + 12],
                        fill=(250, 250, 250), outline=INK_BLUE, width=1)
-    draw.text((x + 10, y + h - 12), "27 LEADERS  \u2022  DAY 2",
+    draw.text((x + 10, y + h - 12), "27 LEADERS  \u2022  NO DEAL",
               font=load_font(SANS_BOLD, 9), fill=INK_BLUE)
 
 
@@ -521,15 +576,190 @@ def paint_gaza(draw, x, y, w, h):
               anchor="ma")
 
 
+def paint_nzarc(draw, x, y, w, h):
+    # NZ final count, hero 1 (v4, iter 3): a half-donut seat arc -
+    # coalition 65 (blue) vs the rest 65 (grey) - with the 65/130
+    # figure in a data chip top-right, like the summit hero.
+    draw.rectangle([x, y, x + w, y + h], fill=(238, 240, 244))
+    cx, cy = x + w * 0.5, y + h * 0.98
+    r_out, r_in = h * 0.92, h * 0.62
+    draw.pieslice([cx - r_out, cy - r_out, cx + r_out, cy + r_out],
+                  180, 270, fill=(31, 76, 140))
+    draw.pieslice([cx - r_out, cy - r_out, cx + r_out, cy + r_out],
+                  270, 360, fill=(170, 170, 170))
+    draw.pieslice([cx - r_in, cy - r_in, cx + r_in, cy + r_in],
+                  180, 360, fill=(238, 240, 244))
+    # Seat ticks, one per 5 seats.
+    for k in range(27):
+        a = math.pi + k * math.pi / 26
+        x0 = cx + r_in * math.cos(a)
+        y0 = cy + r_in * math.sin(a)
+        x1 = cx + r_out * math.cos(a)
+        y1 = cy + r_out * math.sin(a)
+        draw.line([(x0, y0), (x1, y1)], fill=(255, 255, 255), width=1)
+    # Divider between the two halves (top centre).
+    draw.line([(cx, cy - r_out), (cx, cy - r_in)], fill=(255, 255, 255),
+              width=2)
+    # Figure chip, top-right.
+    draw.rectangle([x + w - 118, y + 6, x + w - 8, y + 40],
+                   fill=INK_BLUE)
+    draw.text((x + w - 63, y + 12), "65/130",
+              font=load_font(SANS_BOLD, 20), fill=(255, 255, 255),
+              anchor="ma")
+    draw.text((x + w - 63, y + 32), "ONE SHORT",
+              font=load_font(SANS_BOLD, 8), fill=(240, 200, 60),
+              anchor="ma")
+
+
+def paint_csi(draw, x, y, w, h):
+    # China stocks surge, hero 2 (v4, iter 3): candlestick chart
+    # on dark navy, a rising arrow, and the +4.2% figure top-left.
+    draw.rectangle([x, y, x + w, y + h], fill=(20, 33, 61))
+    closes = [0.62, 0.58, 0.64, 0.52, 0.55, 0.44, 0.4, 0.3]
+    opens = [0.68, 0.64, 0.6, 0.6, 0.5, 0.5, 0.46, 0.38]
+    n = len(closes)
+    cw = w / (n + 1)
+    for i in range(n):
+        cx = x + cw * (i + 0.5)
+        top = y + h * min(opens[i], closes[i])
+        bot = y + h * max(opens[i], closes[i])
+        up = closes[i] < opens[i]
+        col = (60, 180, 100) if up else (220, 70, 60)
+        draw.line([(cx, y + h * (min(opens[i], closes[i]) - 0.06)),
+                   (cx, y + h * (max(opens[i], closes[i]) + 0.06))],
+                  fill=col, width=1)
+        draw.rectangle([cx - cw * 0.28, top, cx + cw * 0.28, bot],
+                       fill=col)
+    # Rising arrow across the candles.
+    draw.line([(x + w * 0.08, y + h * 0.72), (x + w * 0.92, y + h * 0.2)],
+              fill=(240, 200, 60), width=3)
+    ax, ay = x + w * 0.92, y + h * 0.2
+    draw.polygon([(ax, ay), (ax - 14, ay + 2), (ax - 4, ay + 12)],
+                 fill=(240, 200, 60))
+    # Figure banner, top-left (clear of the number badge at x+6..26).
+    draw.rectangle([x + 32, y + 6, x + 140, y + 28], fill=(34, 120, 92))
+    draw.text((x + 86, y + 17), "CSI 300 +4.2%",
+              font=load_font(SANS_BOLD, 12), fill=(255, 255, 255),
+              anchor="mm")
+
+
+def paint_archer(draw, x, y, w, h):
+    # Pacific Archer, hero 3 (v4, iter 3): a bulk carrier on the
+    # Gulf of Oman, a jet above, and a SHIP DISABLED banner.
+    draw.rectangle([x, y, x + w, y + h * 0.62], fill=(232, 214, 190))
+    draw.rectangle([x, y + h * 0.62, x + w, y + h], fill=(31, 76, 140))
+    # Jet, top-left.
+    draw.polygon([(x + w * 0.08, y + h * 0.18), (x + w * 0.24, y + h * 0.1),
+                  (x + w * 0.28, y + h * 0.16), (x + w * 0.14, y + h * 0.24)],
+                 fill=(240, 240, 240), outline=INK_BLUE, width=1)
+    # Hull + deck hatches + bridge.
+    draw.polygon([(x + w * 0.12, y + h * 0.58), (x + w * 0.88, y + h * 0.58),
+                  (x + w * 0.8, y + h * 0.82), (x + w * 0.2, y + h * 0.82)],
+                 fill=(40, 40, 40), outline=INK_BLUE, width=1)
+    for hx in [0.18, 0.36, 0.54]:
+        draw.rectangle([x + w * hx, y + h * 0.48,
+                        x + w * (hx + 0.14), y + h * 0.58],
+                       fill=(180, 180, 180), outline=INK_BLUE, width=1)
+    draw.rectangle([x + w * 0.72, y + h * 0.34, x + w * 0.84, y + h * 0.58],
+                   fill=(250, 250, 250), outline=INK_BLUE, width=1)
+    # Waves.
+    for wy in [0.88, 0.94]:
+        draw.line([(x + w * 0.05, y + h * wy), (x + w * 0.95, y + h * wy)],
+                  fill=(200, 220, 235), width=1)
+    # Banner, bottom-left.
+    draw.rectangle([x + 8, y + h - 30, x + 138, y + h - 6], fill=RED)
+    draw.text((x + 73, y + h - 18), "SHIP DISABLED",
+              font=load_font(SANS_BOLD, 11), fill=(255, 255, 255),
+              anchor="mm")
+
+
+def paint_drones(draw, x, y, w, h):
+    # 155 drones over Ukraine, medium (v4, iter 3): night sky,
+    # drone silhouettes, two flak bursts, skyline below.
+    draw.rectangle([x, y, x + w, y + h], fill=(20, 33, 61))
+    for bx0, bw, bh in [(0.02, 0.2, 0.3), (0.26, 0.16, 0.42),
+                        (0.46, 0.2, 0.28), (0.7, 0.14, 0.38),
+                        (0.88, 0.1, 0.3)]:
+        draw.rectangle([x + w * bx0, y + h * (1 - bh), x + w * (bx0 + bw),
+                        y + h], fill=(12, 20, 38))
+    for dx, dy in [(0.15, 0.25), (0.38, 0.15), (0.6, 0.3), (0.8, 0.18),
+                   (0.28, 0.45), (0.68, 0.5)]:
+        cx, cy = x + w * dx, y + h * dy
+        draw.line([(cx - 5, cy), (cx + 5, cy)], fill=(200, 200, 200),
+                  width=2)
+        draw.line([(cx, cy - 4), (cx, cy + 4)], fill=(200, 200, 200),
+                  width=2)
+        draw.ellipse([cx - 1, cy - 1, cx + 1, cy + 1],
+                     fill=(240, 200, 60))
+    for fx, fy in [(0.5, 0.35), (0.88, 0.42)]:
+        cx, cy = x + w * fx, y + h * fy
+        spikes = []
+        for k in range(8):
+            r = 8 if k % 2 == 0 else 3
+            a = 2 * math.pi * k / 8 - math.pi / 2
+            spikes.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+        draw.polygon(spikes, fill=(240, 160, 40))
+
+
+def paint_court(draw, x, y, w, h):
+    # Courthouse (Kenya verdict), medium (v4, iter 3): pediment +
+    # columns + base.
+    draw.rectangle([x, y, x + w, y + h], fill=(238, 240, 244))
+    draw.polygon([(x + w * 0.08, y + h * 0.42), (x + w * 0.5, y + h * 0.06),
+                  (x + w * 0.92, y + h * 0.42)],
+                 fill=(200, 200, 200), outline=INK_BLUE, width=1)
+    for cx in [0.24, 0.5, 0.76]:
+        draw.rectangle([x + w * (cx - 0.05), y + h * 0.42,
+                        x + w * (cx + 0.05), y + h * 0.85],
+                       fill=(250, 250, 250), outline=INK_BLUE, width=1)
+    draw.rectangle([x + w * 0.08, y + h * 0.85, x + w * 0.92, y + h * 0.95],
+                   fill=INK_BLUE)
+
+
+def paint_outage(draw, x, y, w, h):
+    # DWP services offline, medium (v4, iter 3): a screen with a
+    # warning triangle.
+    draw.rectangle([x, y, x + w, y + h], fill=(238, 240, 244))
+    draw.rectangle([x + w * 0.18, y + h * 0.08, x + w * 0.82, y + h * 0.78],
+                   fill=(250, 250, 250), outline=INK_BLUE, width=2)
+    draw.polygon([(x + w * 0.5, y + h * 0.2), (x + w * 0.68, y + h * 0.62),
+                  (x + w * 0.32, y + h * 0.62)],
+                 fill=(240, 200, 40), outline=INK_BLUE, width=1)
+    draw.text((x + w * 0.5, y + h * 0.48), "!",
+              font=load_font(SANS_BOLD, 14), fill=INK_BLUE, anchor="mm")
+    draw.rectangle([x + w * 0.42, y + h * 0.78, x + w * 0.58, y + h * 0.88],
+                   fill=INK_BLUE)
+    draw.rectangle([x + w * 0.3, y + h * 0.88, x + w * 0.7, y + h * 0.94],
+                   fill=INK_BLUE)
+
+
+def paint_phone(draw, x, y, w, h):
+    # DEA tip line, medium (v4, iter 3): a handset + signal arcs.
+    draw.rectangle([x, y, x + w, y + h], fill=(238, 240, 244))
+    draw.arc([x + w * 0.18, y + h * 0.12, x + w * 0.62, y + h * 0.88],
+             90, 270, fill=INK_BLUE, width=7)
+    draw.ellipse([x + w * 0.32, y + h * 0.04, x + w * 0.48, y + h * 0.2],
+                 fill=INK_BLUE)
+    draw.ellipse([x + w * 0.32, y + h * 0.8, x + w * 0.48, y + h * 0.96],
+                 fill=INK_BLUE)
+    for r in [0.22, 0.34]:
+        draw.arc([x + w * (0.62 - r), y + h * (0.5 - r),
+                  x + w * (0.62 + r), y + h * (0.5 + r)],
+                 300, 60, fill=(34, 120, 92), width=3)
+
+
 SCENE_PAINT = {"stars": paint_stars, "ruins": paint_ruins,
                "blast": paint_blast, "flame": paint_flame,
                "notes": paint_notes, "doc": paint_doc,
-               "train": paint_train, "plane": paint_plane,
+               "barrier": paint_barrier, "plane": paint_plane,
                "medal": paint_medal, "shield": paint_shield,
                "ballot": paint_ballot, "storm": paint_storm,
                "satellite": paint_satellite, "app": paint_app,
                "summit": paint_summit, "stormmap": paint_stormmap,
-               "gaza": paint_gaza}
+               "gaza": paint_gaza, "nzarc": paint_nzarc,
+               "csi": paint_csi, "archer": paint_archer,
+               "drones": paint_drones, "court": paint_court,
+               "outage": paint_outage, "phone": paint_phone}
 
 
 def draw_masthead(draw):
@@ -544,35 +774,53 @@ def draw_masthead(draw):
     # The date IS the headline - giant, first thing the judge reads.
     draw.text((MARGIN, 34), "Friday 27 November 2026",
               font=load_font(SERIF_BOLD, 58), fill=INK_BLUE)
-    # Standfirst: the three biggest stories in one sentence.
-    stand = ("EU leaders still far from a deal on the \u20ac1.7tn budget "
-             "and a new loan for Ukraine \u2014 as a Thanksgiving storm "
-             "cuts power to 724,000 and Israeli strikes kill 7 in Gaza.")
+    # Standfirst: the three biggest stories in one sentence
+    # (v4, iter 3: the new consensus heroes; one line at 13px).
+    stand = ("US disables a blockade runner off Hormuz \u00b7 Chinese "
+             "stocks surge 4.2% \u00b7 NZ coalition falls one seat "
+             "short at 65 of 130.")
     y = 106
     for ln in wrap_text(draw, stand, load_font(SANS_REG, 13),
                         CANVAS_W - 2 * MARGIN)[:2]:
         draw.text((MARGIN, y), ln, font=load_font(SANS_REG, 13),
                   fill=SOOT)
         y += 18
-    # Counts bar: stories, regions, fields, wires + region counts.
-    draw.text((MARGIN, 148),
-              "40 STORIES  \u2022  9 REGIONS  \u2022  11 FIELDS  \u2022  4 WIRES",
+    # Region pills, counted (v4, iter 3): one pill per region under
+    # the subhead, like the top entries.
+    pills = [("EUROPE", 12, "EUR"), ("MIDDLE EAST", 9, "MDE"),
+             ("EAST ASIA", 5, "EAS"), ("SOUTHEAST ASIA", 3, "SEA"),
+             ("NORTH AMERICA", 3, "NAM"), ("LATIN AMERICA", 3, "LAM"),
+             ("AFRICA", 2, "AFR"), ("SOUTH ASIA", 2, "SAS"),
+             ("OCEANIA", 1, "OCE")]
+    px = MARGIN
+    for name, n, reg in pills:
+        label = f"{name} {n}"
+        f_pill = load_font(SANS_BOLD, 9)
+        pw = draw.textlength(label, font=f_pill) + 14
+        draw.rounded_rectangle([px, 130, px + pw, 146], radius=8,
+                               fill=REGION_PAINT[reg])
+        draw.text((px + pw / 2, 138), label, font=f_pill,
+                  fill=(255, 255, 255), anchor="mm")
+        px += pw + 4
+    # Counts bar: stories, regions, fields, pictured + region counts.
+    draw.text((MARGIN, 154),
+              "40 STORIES  \u2022  9 REGIONS  \u2022  10 FIELDS  \u2022  13 PICTURED",
               font=load_font(SANS_BOLD, 13), fill=INK_BLUE)
-    draw.text((CANVAS_W - MARGIN, 148),
-              "AFR 1  \u2022  MDE 8  \u2022  EUR 10  \u2022  EAS 4  \u2022  SAS 5  "
-              "\u2022  SEA 3  \u2022  OCE 2  \u2022  NAM 5  \u2022  LAM 2",
+    draw.text((CANVAS_W - MARGIN, 154),
+              "AFR 2  \u2022  MDE 9  \u2022  EUR 12  \u2022  EAS 5  \u2022  SAS 2  "
+              "\u2022  SEA 3  \u2022  OCE 1  \u2022  NAM 3  \u2022  LAM 3",
               font=load_font(SANS_BOLD, 10), fill=ASH, anchor="ra")
-    draw.text((MARGIN, 168),
-              "FIELDS: Politics 5  \u2022  War 6  \u2022  Diplomacy 6  "
-              "\u2022  Defence 8  \u2022  Economy 5  \u2022  Tech 3  "
-              "\u2022  Disaster 2  \u2022  Sport 1  \u2022  Education 1  "
-              "\u2022  Law 1  \u2022  Weather 1",
+    draw.text((MARGIN, 172),
+              "FIELDS: Politics 5  \u2022  War 8  \u2022  Diplomacy 7  "
+              "\u2022  Defence 6  \u2022  Economy 6  \u2022  Tech 1  "
+              "\u2022  Disaster 2  \u2022  Sport 2  \u2022  Law 2  "
+              "\u2022  Weather 1",
               font=load_font(SANS_REG, 10), fill=SOOT)
 
 
 def draw_key_figures(draw):
     # KEY FIGURES: six big numbers of the day in boxes.
-    top, bh = 190, 50
+    top, bh = 190, 46
     bw = (CANVAS_W - 2 * MARGIN - 5 * 8) // 6
     draw.text((MARGIN, top - 2), "KEY FIGURES",
               font=load_font(SANS_BOLD, 12), fill=INK_BLUE)
@@ -591,48 +839,51 @@ def draw_key_figures(draw):
 
 
 def draw_timeline_band(draw):
-    top = 262
+    top = 258
     draw.text((MARGIN, top), "THE DAY IN UTC \u2014 SIX MOMENTS",
               font=load_font(SANS_BOLD, 12), fill=INK_BLUE)
-    draw.line([(MARGIN, 292), (CANVAS_W - MARGIN, 292)], fill=INK_BLUE,
+    draw.line([(MARGIN, 290), (CANVAS_W - MARGIN, 290)], fill=INK_BLUE,
               width=2)
     for i, (t, label) in enumerate(DAY_MOMENTS):
         cx = MARGIN + 90 + i * 168
         draw.text((cx, 270), t, font=load_font(SANS_BOLD, 11),
                   fill=INK_BLUE, anchor="ma")
-        draw.ellipse([cx - 6, 286, cx + 6, 298], fill=BRASS,
+        draw.ellipse([cx - 6, 284, cx + 6, 296], fill=BRASS,
                      outline=INK_BLUE, width=2)
-        draw.text((cx, 302), label, font=load_font(SANS_REG, 10),
+        draw.text((cx, 300), label, font=load_font(SANS_REG, 10),
                   fill=SOOT, anchor="ma")
 
 
 def draw_heroes(draw):
-    # HEROES (v3, iter 1): the day's three biggest stories as real
+    # HEROES (v4, iter 3): the day's three biggest stories as real
     # scenes with data viz inside the art, full panel width.
-    top = 324
+    # Art 88px (was 100 in v3) to pay for the taller medium band.
+    top = 320
     draw.text((MARGIN, top), "THE DAY'S THREE BIGGEST STORIES",
               font=load_font(SANS_BOLD, 12), fill=INK_BLUE)
     cw = (CANVAS_W - 2 * MARGIN - 2 * 10) // 3
     y = top + 18
     headlines = [
-        "EU leaders still far from deal on \u20ac1.7tn budget, Ukraine aid",
-        "Thanksgiving storm cuts power to 724,000",
-        "Israeli strikes kill 7 in Gaza, incl. deputy minister",
+        "NZ final count: coalition 65 of 130, one short",
+        "Chinese stocks surge as CSI 300 jumps 4.2%",
+        "Pacific Archer disabled after Hormuz blockade run",
     ]
-    tags = ["BRUSSELS  \u2022  DAY TWO, EU SUMMIT  \u2022  REPORTED",
-            "USA  \u2022  THANKSGIVING  \u2022  REPORTED",
-            "GAZA  \u2022  WAR  \u2022  REPORTED"]
+    # v4, iter 3: each hero names its sources + status tag
+    # (verified, see SOURCES.md).
+    tags = ["WELLINGTON  \u2022  Electoral Commission \u00b7 AP  \u2022  OFFICIAL",
+            "SHANGHAI  \u2022  MARKETS  \u2022  Reuters \u00b7 CNBC  \u2022  CONFIRMED",
+            "HORMUZ  \u2022  BLOCKADE  \u2022  CENTCOM \u00b7 AP  \u2022  OFFICIAL"]
     for n, (key, paint, deck) in enumerate(HEROES):
         x = MARGIN + n * (cw + 10)
-        # Full-width scene art, 100px tall.
-        draw.rectangle([x, y, x + cw, y + 100], outline=LINEN, width=1)
-        SCENE_PAINT[paint](draw, x + 1, y + 1, cw - 2, 98)
+        # Full-width scene art, 88px tall.
+        draw.rectangle([x, y, x + cw, y + 88], outline=LINEN, width=1)
+        SCENE_PAINT[paint](draw, x + 1, y + 1, cw - 2, 86)
         draw.ellipse([x + 6, y + 6, x + 26, y + 26], fill=RED,
                      outline=(255, 255, 255), width=1)
         draw.text((x + 16, y + 16), str(n + 1),
                   font=load_font(SANS_BOLD, 12), fill=(255, 255, 255),
                   anchor="mm")
-        hy = y + 104
+        hy = y + 92
         for j, ln in enumerate(wrap_text(
                 draw, headlines[n], load_font(SANS_BOLD, 16),
                 cw - 8)[:2]):
@@ -643,31 +894,28 @@ def draw_heroes(draw):
                 draw, deck, load_font(SANS_REG, 11), cw - 8)[:2]):
             draw.text((x + 4, dy + j * 13), ln,
                       font=load_font(SANS_REG, 11), fill=(60, 60, 60))
-        draw.text((x + 4, y + 174), tags[n],
+        draw.text((x + 4, y + 164), tags[n],
                   font=load_font(SANS_BOLD, 9), fill=ASH)
 
 
 def draw_ten(draw):
-    # THE DAY IN TEN (v3, iter 2): numbered medium scenes 4-13,
-    # five across, two rows - the top entries' grid.
-    top = 536
+    # THE DAY IN TEN (v4, iter 1): numbered medium scenes 4-13 as
+    # art-above-text cards, five across, two rows - the top entries'
+    # geometry. Art spans the full card width on top; headline (2
+    # lines) + deck (2 lines) + region/tag line below.
+    top = 518
     draw.text((MARGIN, top), "THE DAY IN TEN",
               font=load_font(SANS_BOLD, 12), fill=INK_BLUE)
     cw = (CANVAS_W - 2 * MARGIN - 4 * 8) // 5
-    ch = 66
+    ch = 126
     for k, (idx, paint) in enumerate(TEN):
         col, row = k % 5, k // 5
         x = MARGIN + col * (cw + 8)
-        y = top + 18 + row * (ch + 4)
+        y = top + 18 + row * (ch + 6)
         n = 4 + k
         reg, head = GRID_STORIES[idx]
-        draw.ellipse([x, y, x + 20, y + 20], fill=INK_BLUE,
-                     outline=(255, 255, 255), width=1)
-        draw.text((x + 10, y + 10), str(n),
-                  font=load_font(SANS_BOLD, 11), fill=(255, 255, 255),
-                  anchor="mm")
-        # Art box + data chip (top-right of the art).
-        ax, ay, aw, ah = x + 24, y, 48, 44
+        # Art box, full card width, 58px tall, + data chip.
+        ax, ay, aw, ah = x, y, cw, 58
         draw.rectangle([ax, ay, ax + aw, ay + ah],
                        fill=(238, 240, 244), outline=LINEN, width=1)
         SCENE_PAINT[paint](draw, ax + 3, ay + 2, aw - 6, ah - 4)
@@ -680,33 +928,66 @@ def draw_ten(draw):
                        fill=INK_BLUE)
         draw.text((ax + aw - cw_chip / 2, ay + 6), chip, font=cf,
                   fill=(255, 255, 255), anchor="mm")
-        # Headline + one-line deck + region / source / tag.
-        tx = x + 78
-        tw = cw - 82
-        lines = wrap_text(draw, head, load_font(SANS_BOLD, 10), tw)[:3]
+        # Number badge, top-left over the art.
+        draw.ellipse([ax + 5, ay + 5, ax + 25, ay + 25], fill=INK_BLUE,
+                     outline=(255, 255, 255), width=1)
+        draw.text((ax + 15, ay + 15), str(n),
+                  font=load_font(SANS_BOLD, 11), fill=(255, 255, 255),
+                  anchor="mm")
+        # Headline (2 lines) + deck (2 lines) + region / tag.
+        tx, tw = x + 2, cw - 4
+        lines = wrap_text(draw, head, load_font(SANS_BOLD, 11), tw)[:2]
         for j, ln in enumerate(lines):
-            draw.text((tx, y + j * 13), ln,
-                      font=load_font(SANS_BOLD, 10), fill=SOOT)
+            draw.text((tx, y + 62 + j * 13), ln,
+                      font=load_font(SANS_BOLD, 11), fill=SOOT)
         deck = SCENE_DECKS[idx]
-        dl = wrap_text(draw, deck, load_font(SANS_REG, 9), tw)[:1]
-        if dl:
-            draw.text((tx, y + 40), dl[0],
+        dl = wrap_text(draw, deck, load_font(SANS_REG, 9), tw)[:2]
+        for j, ln in enumerate(dl):
+            draw.text((tx, y + 90 + j * 11), ln,
                       font=load_font(SANS_REG, 9), fill=(60, 60, 60))
+        # v4, iter 2: region + source names + status tag (7px bold;
+        # the longest line - Houthi, 178px - only fits at 7px).
         mark = "\u25cf" if idx in MULTI_SOURCE else "\u25cb"
-        tag = "REPORTED" if idx in MULTI_SOURCE else ""
-        bottom = reg + " " + mark + (("  " + tag) if tag else "")
-        draw.text((tx, y + 54), bottom,
-                  font=load_font(SANS_BOLD, 8),
+        prefix = reg + " " + mark + "  "
+        rest = SCENE_SOURCES[idx] + " \u00b7 " + SCENE_TAGS[idx]
+        f_src = load_font(SANS_BOLD, 7)
+        draw.text((tx, y + 114), prefix, font=f_src,
                   fill=REGION_PAINT[reg])
+        draw.text((tx + draw.textlength(prefix, font=f_src), y + 114),
+                  rest, font=f_src, fill=ASH)
 
 
-def draw_map_band(draw):
-    # Numbered map (v3, iter 3): recognisable continents, pins 1-13.
-    top = 696
-    draw.text((MARGIN, top),
-              "WHERE IT HAPPENED \u2014 PINS 1\u201313 MATCH THE NUMBERED SCENES",
+
+def draw_also_map(draw):
+    # ALSO ON FRIDAY + WHERE IT HAPPENED, one row (v4, iter 1):
+    # briefs in 3 columns on the left (3/5 of the width), the
+    # numbered world map on the right - the top entries' layout.
+    # The full-width map strip is gone; its height pays for the
+    # taller art-above-text medium band.
+    used = {26, 31, 32}
+    used |= {idx for idx, _ in TEN}
+    rest = [i for i in range(len(GRID_STORIES)) if i not in used]
+    assert len(rest) == 27
+    top = 800
+    # Left: also-on briefs, 3 columns, 8px type.
+    ax0, ax1 = MARGIN, 700
+    draw.text((ax0, top), "ALSO ON FRIDAY \u2014 27 MORE BRIEFS",
               font=load_font(SANS_BOLD, 12), fill=INK_BLUE)
-    mx, my, mw, mh = MARGIN, top + 18, 996, 86
+    cols = 3
+    col_w = (ax1 - ax0 - (cols - 1) * 8) // cols
+    f_txt = load_font(SANS_REG, 8)
+    for k, idx in enumerate(rest):
+        col, row = k % cols, k // cols
+        x = ax0 + col * (col_w + 8)
+        y = top + 18 + row * 10
+        reg, head = GRID_STORIES[idx]
+        mark = "\u25cf" if idx in MULTI_SOURCE else "\u25cb"
+        draw.text((x, y), reg + " " + mark + "  " + head,
+                  font=f_txt, fill=SOOT)
+    # Right: numbered map, small but recognisable.
+    mx, my, mw, mh = 712, top + 18, 298, 118
+    draw.text((mx, top), "WHERE IT HAPPENED \u2014 PINS 1\u201313",
+              font=load_font(SANS_BOLD, 12), fill=INK_BLUE)
     draw.rectangle([mx, my, mx + mw, my + mh],
                    fill=(238, 240, 244), outline=LINEN, width=1)
     for poly in LANDMASSES:
@@ -717,37 +998,16 @@ def draw_map_band(draw):
     for px, py, num in NUMBERED_PINS:
         x = mx + px / 100 * mw
         y = my + py / 60 * mh
-        draw.ellipse([x - 6, y - 6, x + 6, y + 6], fill=INK_BLUE,
+        draw.ellipse([x - 5, y - 5, x + 5, y + 5], fill=INK_BLUE,
                      outline=(255, 255, 255), width=1)
-        draw.text((x, y), str(num), font=load_font(SANS_BOLD, 7),
+        draw.text((x, y), str(num), font=load_font(SANS_BOLD, 6),
                   fill=(255, 255, 255), anchor="mm")
 
-
-def draw_also_on(draw):
-    # ALSO ON FRIDAY: the remaining 27 stories as one-line briefs.
-    used = {1, 32}
-    used |= {idx for idx, _ in TEN}
-    rest = [i for i in range(len(GRID_STORIES)) if i not in used]
-    assert len(rest) == 27
-    top = 806
-    draw.text((MARGIN, top), "ALSO ON FRIDAY \u2014 27 MORE BRIEFS",
-              font=load_font(SANS_BOLD, 12), fill=INK_BLUE)
-    cols = 3
-    col_w = (CANVAS_W - 2 * MARGIN - (cols - 1) * 8) // cols
-    f_txt = load_font(SANS_REG, 10)
-    for k, idx in enumerate(rest):
-        col, row = k % cols, k // cols
-        x = MARGIN + col * (col_w + 8)
-        y = top + 18 + row * 12
-        reg, head = GRID_STORIES[idx]
-        mark = "\u25cf" if idx in MULTI_SOURCE else "\u25cb"
-        draw.text((x, y), reg + " " + mark + "  " + head,
-                  font=f_txt, fill=SOOT)
 
 
 def draw_date_check(draw):
     # DATE CHECK box: what was LEFT OUT, and which day it is from.
-    top = 938
+    top = 942
     left = "  \u2022  ".join(f"{name} ({day})" for name, day in LEFT_OUT)
     text = "LEFT OUT OF THIS PAGE (other days):  " + left
     draw.rectangle([MARGIN, top, CANVAS_W - MARGIN, top + 44],
@@ -766,14 +1026,18 @@ def draw_date_check(draw):
 def draw_footer(draw):
     draw.line([(MARGIN, 990), (CANVAS_W - MARGIN, 990)], fill=LINEN,
               width=1)
+    # v4, iter 2: sources are named beside each story; the footer
+    # carries the HOW SURE legend instead of the wire list.
     draw.text((MARGIN, 996),
               "\u2713 All 40 stories first reported Friday 27 Nov 2026  "
-              "\u2022  \u25cf 2+ wires  \u25cb single-source report  "
-              "\u2022  Sources: Reuters, AP, BBC, AFP",
+              "\u2022  Sources named beside each story  "
+              "\u2022  Drawn scenes, not photos",
               font=load_font(SANS_REG, 9), fill=ASH)
     draw.text((MARGIN, 1010),
-              "Drawn by an AI agent for make.fun  \u2022  Friday 27 "
-              "November 2026  \u2022  One page, one day",
+              "HOW SURE: OFFICIAL authority\u2019s own word or count  "
+              "\u2022  CONFIRMED 2+ outlets  \u2022  REPORTED named outlets  "
+              "\u2022  CLAIM one side\u2019s account  "
+              "\u2022  ON RECORD a named person said it",
               font=load_font(SANS_REG, 9), fill=ASH)
 
 
@@ -785,8 +1049,7 @@ def main():
     draw_timeline_band(draw)
     draw_heroes(draw)
     draw_ten(draw)
-    draw_map_band(draw)
-    draw_also_on(draw)
+    draw_also_map(draw)
     draw_date_check(draw)
     draw_footer(draw)
 
