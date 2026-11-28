@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Runner for the make.fun news-image-20261127 entry (v3).
+"""Runner for the make.fun news-image-20261127 entry (v4).
 
 Reads the poster ``image.png`` next to this file, checks it is a
 real PNG of exactly 1024x1024 pixels and at most 1 MiB, and copies
@@ -7,10 +7,13 @@ it byte-for-byte to ``entry.png`` in the output directory
 (``$MAKEFUN_OUTPUT_DIR``, or ``/output`` when unset). The poster
 is drawn by ``draw_poster.py``; this runner never edits it, so the
 graded bytes are exactly the bytes the drawing program produced.
+The v4 poster carries search-verified sources (see SOURCES.md);
+this runner never edits those either.
 
 The copy is deterministic: running this twice writes identical
 bytes, which the grader requires (it runs the program twice and
-compares). Verified locally 28 Nov 2026: two runs, same SHA-256.
+compares). Verified locally 28 Nov 2026 (v4 poster, 169,338 bytes):
+two runs, same SHA-256.
 
 Standard library only. Python 3.13.
 """
